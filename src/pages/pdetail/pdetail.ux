@@ -1,0 +1,132 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <marquee class="clock" if="{{secLong}}" scrollamount="30" text-offset="20">{{sec}}</marquee>
+    <text class="clock" if="{{!secLong}}">{{sec}}</text>
+    <marquee class="title" if="{{long}}" scrollamount="30" text-offset="25">{{name}}</marquee>
+    <text class="title" if="{{!long}}">{{name}}</text>
+
+    <text class="loading" if="{{loading}}">正在载入公式</text>
+
+    <div class="fcard" if="{{!loading}}">
+      <image class="fimg" if="{{hasImg}}" src="{{imgSrc}}" style="{{imgSty}}" />
+      <text class="ftxt" if="{{!hasImg}}">{{fml}}</text>
+    </div>
+
+    <list class="list" if="{{!loading}}">
+      <list-item type="srow" class="srow" for="{{item in syms}}">
+        <marquee class="sym" if="{{item.sl}}" scrollamount="30" text-offset="18">{{item.s}}</marquee>
+        <text class="sym" if="{{!item.sl}}">{{item.s}}</text>
+        <marquee class="mean" if="{{item.ml}}" scrollamount="30" text-offset="22">{{item.m}}</marquee>
+        <text class="mean" if="{{!item.ml}}">{{item.m}}</text>
+        <marquee class="unit" if="{{item.ul}}" scrollamount="30" text-offset="18">{{item.u}}</marquee>
+        <text class="unit" if="{{!item.ul}}">{{item.u}}</text>
+      </list-item>
+      <list-item type="nrow" class="nrow" if="{{note}}">
+        <text class="ntitle">说明</text>
+        <text class="ntext">{{note}}</text>
+      </list-item>
+    </list>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 80px; top: 7px; width: 244px; height: 26px; line-height: 26px; font-size: 18px; font-weight: bold; color: rgba(255, 255, 255, 0.55); text-align: center; lines: 1; text-overflow: ellipsis; }
+  .title { position: absolute; left: 82px; top: 34px; width: 190px; height: 38px; line-height: 38px; font-size: 28px; color: #ffffff; text-align: center; }
+
+  .loading { position: absolute; left: 6px; top: 220px; width: 324px; font-size: 24px; color: rgba(255, 255, 255, 0.45); text-align: center; }
+
+  .fcard { position: absolute; left: 6px; top: 88px; width: 324px; height: 136px; flex-direction: column; justify-content: center; align-items: center; padding-left: 10px; padding-right: 10px; border-radius: 36px; background-color: #262626; }
+  .fimg { object-fit: contain; }
+  .ftxt { width: 300px; font-size: 22px; line-height: 28px; color: #ffffff; text-align: center; lines: 4; text-overflow: ellipsis; }
+
+  .list { position: absolute; left: 6px; top: 234px; width: 324px; height: 238px; }
+  .srow { width: 324px; height: 64px; margin-bottom: 4px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 14px; padding-right: 14px; border-radius: 20px; background-color: #1a1a1a; }
+  .sym { width: 72px; height: 34px; line-height: 34px; font-size: 24px; color: #0d6eff; text-align: left; lines: 1; text-overflow: ellipsis; }
+  .mean { width: 134px; height: 34px; line-height: 34px; font-size: 23px; color: rgba(255, 255, 255, 0.85); text-align: left; lines: 1; text-overflow: ellipsis; }
+  .unit { width: 78px; height: 30px; line-height: 30px; font-size: 20px; color: rgba(255, 255, 255, 0.5); text-align: right; lines: 1; text-overflow: ellipsis; }
+
+  .nrow { width: 324px; height: 206px; margin-top: 8px; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 14px 18px 14px 18px; border-radius: 24px; background-color: #262626; }
+  .ntitle { font-size: 22px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; }
+  .ntext { width: 288px; font-size: 22px; line-height: 28px; color: rgba(255, 255, 255, 0.82); text-align: left; lines: 5; text-overflow: ellipsis; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import { load, findById } from '../../common/scripts/phy.js';
+
+  /** 估算文字宽度：中文按一个字号宽，英文/数字按 0.58 字号宽 */
+  function tw(s, fs) {
+    let w = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c >= 0x300 && c <= 0x36f) { continue; }                 // 组合符号（如 v̄ 的长音）不占宽
+      if (c === 0xb2 || c === 0xb3 || c === 0xb9 || c === 0xb0 || (c >= 0x2070 && c <= 0x209f)) {
+        w += fs * 0.45;                                          // 上下标字符窄
+      } else if (c > 255) {
+        w += fs;
+      } else {
+        w += fs * 0.58;
+      }
+    }
+    return w;
+  }
+
+  export default {
+    data: {
+      f: 0,
+      name: '',
+      sec: '',
+      fml: '',
+      imgSrc: '',
+      imgSty: '',
+      hasImg: false,
+      long: false,
+      secLong: false,
+      syms: [],
+      note: '',
+      loading: true
+    },
+
+    onInit() {
+      const id = parseInt(this.f, 10);
+      load((mods) => {
+        this.loading = false;
+        if (!mods) { this.name = '读取失败'; return; }
+        const hit = findById(mods, isNaN(id) ? 0 : id);
+        if (!hit) { this.name = '没有找到这条公式'; return; }
+        const x = hit.f;
+        const mod = mods[hit.mi];
+        this.name = x.name;
+        this.sec = mod.no + '  ' + x.sec;
+        this.secLong = tw(this.sec, 18) > 238;
+        this.fml = x.f;
+        this.long = x.name.length > 7;
+        const rows = [];
+        for (let i = 0; i < x.syms.length; i++) {
+          const it = x.syms[i];
+          rows.push({
+            s: it.s, m: it.m, u: it.u,
+            sl: tw(it.s, 24) > 68,
+            ml: tw(it.m, 23) > 130,
+            ul: tw(it.u, 20) > 74
+          });
+        }
+        this.syms = rows;
+        this.note = x.note;
+        if (x.w > 0 && x.h > 0) {
+          const s = Math.min(0.9, 288 / x.w, 108 / x.h);
+          const dw = Math.round(x.w * s);
+          const dh = Math.round(x.h * s);
+          this.imgSrc = x.src;
+          this.imgSty = 'width: ' + dw + 'px; height: ' + dh + 'px;';
+          this.hasImg = true;
+        }
+      });
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

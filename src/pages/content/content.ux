@@ -1,0 +1,32 @@
+<template>
+  <div class="p">
+    <div class="bar">
+      <div class="back" onclick="goBack"><text class="backt">返回</text></div>
+      <text class="title">内容</text>
+      <div class="ph"></div>
+    </div>
+    <div class="body">
+      <text class="hint">内容 页（骨架）</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .p { width: 100%; height: 100%; flex-direction: column; align-items: center; background-color: #000000; }
+  .bar { flex-direction: row; justify-content: space-between; align-items: center; width: 100%; height: 64px; margin-top: 6px; margin-bottom: 6px; padding-left: 6px; padding-right: 6px; }
+  .back { width: 64px; height: 64px; justify-content: center; align-items: center; border-radius: 32px; background-color: #262626; }
+  .backt { font-size: 24px; color: #ffffff; text-align: center; }
+  .ph { width: 64px; height: 64px; }
+  .title { font-size: 32px; font-weight: bold; color: #ffffff; text-align: center; }
+  .body { flex: 1; width: 100%; justify-content: center; align-items: center; padding-left: 6px; padding-right: 6px; }
+  .hint { font-size: 28px; color: #999999; text-align: center; }
+</style>
+
+<script>
+  import router from '@system.router';
+  export default {
+    goBack() {
+      router.back();
+    }
+  };
+</script>

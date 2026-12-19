@@ -1,0 +1,74 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">语文</text>
+    <text class="title">语文设置</text>
+
+    <list class="list">
+      <list-item type="crow" class="row" @click="toggleOn">
+        <div class="lft">
+          <text class="w">默认屏幕常亮</text>
+          <text class="zh">进入阅读页时自动开启</text>
+        </div>
+        <image class="switch" src="{{keepOn ? '/common/images/Switch_ON.png' : '/common/images/Switch_OFF.png'}}" />
+      </list-item>
+
+      <list-item type="crow" class="row" @click="toggleGesture">
+        <div class="lft">
+          <text class="w">双击切换界面</text>
+          <text class="zh">关闭时单击切换顶栏</text>
+        </div>
+        <image class="switch" src="{{gesture == 'double' ? '/common/images/Switch_ON.png' : '/common/images/Switch_OFF.png'}}" />
+      </list-item>
+    </list>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 16px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w { font-size: 30px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .zh { font-size: 22px; color: rgba(255, 255, 255, 0.5); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .switch { width: 60px; height: 42px; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import * as S from '../../common/scripts/store.js';
+
+  export default {
+    data: {
+      keepOn: false,
+      gesture: 'single'
+    },
+
+    onInit() {
+      S.init(() => {
+        try {
+          this.keepOn = S.knob('keepOn') ? true : false;
+          this.gesture = S.knob('gesture') || 'single';
+        } catch (e) { console.error('背词：语文设置异常 ' + e); }
+      });
+    },
+
+    toggleOn() {
+      this.keepOn = !this.keepOn;
+      S.setKnob('keepOn', this.keepOn ? 1 : 0);
+      try { S.flush(); } catch (e) {}
+    },
+
+    toggleGesture() {
+      this.gesture = this.gesture === 'double' ? 'single' : 'double';
+      S.setKnob('gesture', this.gesture);
+      try { S.flush(); } catch (e) {}
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

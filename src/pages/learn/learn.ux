@@ -1,0 +1,178 @@
+<template>
+  <div class="page">
+    <!-- 顶栏：左圆钮 + 时间（草图：无标题，时间居中） -->
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">{{nowTime}}</text>
+
+    <!-- 英语词汇：无明显界限（纯文字，不画框） -->
+    <div class="wordbox">
+      <text class="word">{{word}}</text>
+    </div>
+
+    <!-- 中文：同样无边界 -->
+    <div class="zhbox">
+      <text class="zh">{{zh}}</text>
+    </div>
+
+    <!-- 底部：开始按钮 -->
+    <div class="startbtn" onclick="goCheck">
+      <text class="starttext">开始检验</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    position: relative;
+  }
+
+  .backbtn {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .clock {
+    position: absolute;
+    left: 77px;
+    top: 7px;
+    width: 182px;
+    font-size: 24px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.6);
+    text-align: center;
+  }
+
+  /* 词：大字，无边框（草图中的蓝色区域 = 无明显界限） */
+  .wordbox {
+    position: absolute;
+    left: 6px;
+    top: 92px;
+    width: 324px;
+    height: 168px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .word {
+    font-size: 40px;
+    color: #ffffff;
+    text-align: center;
+    lines: 3;
+    text-overflow: ellipsis;
+    width: 324px;
+  }
+
+  .zhbox {
+    position: absolute;
+    left: 6px;
+    top: 264px;
+    width: 324px;
+    height: 96px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .zh {
+    font-size: 28px;
+    color: rgba(255, 255, 255, 0.6);
+    text-align: center;
+    lines: 2;
+    text-overflow: ellipsis;
+    width: 324px;
+  }
+
+  /* 底部主按钮：胶囊，与设计稿强调色一致 */
+  .startbtn {
+    position: absolute;
+    left: 88px;
+    bottom: 24px;
+    width: 160px;
+    height: 64px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 32px;
+    background-color: #0d6eff;
+  }
+
+  .starttext {
+    font-size: 28px;
+    color: #ffffff;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import router from '@system.router';
+  // list.js 没有 default 导出：必须具名导入（否则 list 为 undefined，onInit 直接抛异常）
+  import { loadUnit, release, DEFAULT_UNIT_ID } from '../../common/scripts/list.js';
+
+  export default {
+    data: {
+      word: '',
+      zh: '',
+      nowTime: '',
+      timer: null
+    },
+
+    onInit() {
+      this.updateTime();
+      this.timer = setInterval(() => {
+        this.updateTime();
+      }, 60000);
+      this.loadFirst();
+    },
+
+    onHide() {
+      this.stopClock();
+    },
+
+    onDestroy() {
+      this.stopClock();
+      release();
+    },
+
+    loadFirst() {
+      loadUnit(DEFAULT_UNIT_ID, (words, info) => {
+        if (words && words.length) {
+          this.word = words[0].w;
+          this.zh = words[0].zh;
+        } else {
+          this.word = '读取失败';
+          this.zh = '';
+        }
+      });
+    },
+
+    updateTime() {
+      try {
+        const d = new Date();
+        const h = d.getHours();
+        const m = d.getMinutes();
+        this.nowTime = (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+      } catch (e) {
+        console.error('背词：取时间异常 ' + e);
+      }
+    },
+
+    stopClock() {
+      if (this.timer) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+    },
+
+    goCheck() {
+      router.push({ uri: 'pages/check' });
+    },
+
+    goBack() {
+      router.back();
+    }
+  };
+</script>

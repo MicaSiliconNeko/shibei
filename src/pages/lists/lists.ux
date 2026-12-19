@@ -1,0 +1,196 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">{{head}}</text>
+    <text class="title">背词表</text>
+
+    <!-- 三个 tab：课本 / 我的 / 已放弃（灰底按钮统一 48 高） -->
+    <div class="tabs">
+      <div class="tab" @click="setTab(0)">
+        <text class="ttext" if="{{tab != 0}}">课本</text>
+        <text class="ton" if="{{tab == 0}}">课本</text>
+      </div>
+      <div class="tab" @click="setTab(1)">
+        <text class="ttext" if="{{tab != 1}}">我的</text>
+        <text class="ton" if="{{tab == 1}}">我的</text>
+      </div>
+      <div class="tab" @click="setTab(2)">
+        <text class="ttext" if="{{tab != 2}}">已放弃</text>
+        <text class="ton" if="{{tab == 2}}">已放弃</text>
+      </div>
+    </div>
+
+    <!-- 列表：108 高的展示框，可滚动，不再分页 -->
+    <list class="list" if="{{!empty}}">
+      <list-item type="brow" class="row" for="{{item in rows}}" @click="tapRow(item)">
+        <div class="lft">
+          <text class="w">{{item.w}}</text>
+          <text class="zh">{{item.zh}}</text>
+        </div>
+        <text class="prog" if="{{tab == 0 && !item.cur}}">{{item.prog}}</text>
+        <text class="now" if="{{item.cur}}">当前</text>
+        <div class="rbtn" if="{{item.del}}">
+          <text class="rtxt">删除</text>
+        </div>
+        <div class="rbtn" if="{{item.restore}}">
+          <text class="rtxt">捞回</text>
+        </div>
+      </list-item>
+    </list>
+
+    <text class="empty" if="{{empty}}">{{emptyText}}</text>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .tabs { position: absolute; left: 6px; top: 88px; width: 324px; height: 48px; flex-direction: row; justify-content: space-between; }
+  .tab { width: 106px; height: 48px; justify-content: center; align-items: center; border-radius: 24px; background-color: #262626; }
+  .ttext { font-size: 24px; color: rgba(255, 255, 255, 0.55); text-align: center; }
+  .ton { font-size: 24px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 144px; width: 324px; height: 326px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w { font-size: 32px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .zh { font-size: 28px; color: rgba(255, 255, 255, 0.55); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .prog { font-size: 24px; color: rgba(255, 255, 255, 0.45); text-align: right; margin-right: 8px; }
+  .now { font-size: 24px; color: #0d6eff; text-align: right; }
+  .rbtn { width: 90px; height: 48px; justify-content: center; align-items: center; border-radius: 24px; background-color: #0d6eff; }
+  .rtxt { font-size: 24px; color: #ffffff; text-align: center; }
+
+  .empty { position: absolute; left: 6px; top: 200px; width: 324px; font-size: 24px; color: rgba(255, 255, 255, 0.35); text-align: center; lines: 3; text-overflow: ellipsis; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import { loadUnit, release } from '../../common/scripts/list.js';
+  import { UNITS } from '../../common/dict/index.js';
+  import * as S from '../../common/scripts/store.js';
+  import * as B from '../../common/scripts/brain.js';
+
+  export default {
+    data: {
+      tab: 0,
+      head: '',
+      rows: [],
+      empty: false,
+      emptyText: '',
+      all: []
+    },
+
+    onInit() {
+      S.init(() => {
+        try { this.rebuild(); } catch (e) { console.error('背词：背词表异常 ' + e); }
+      });
+    },
+
+    onDestroy() {
+      try { release(); } catch (e) {}
+    },
+
+    setTab(t) {
+      if (this.tab === t) { return; }
+      this.tab = t;
+      this.rebuild();
+    },
+
+    rebuild() {
+      if (this.tab === 0) { this.buildUnits(); }
+      else if (this.tab === 1) { this.buildMine(); }
+      else { this.buildDropped(); }
+    },
+
+    buildUnits() {
+      const uid = S.unitId();
+      const all = [];
+      for (let i = 0; i < UNITS.length; i++) {
+        const u = UNITS[i];
+        const base = S.UOFF[i] || 0;
+        let learned = 0;
+        for (let k = 0; k < u.count; k++) {
+          if (S.stateOf(base + k) !== B.ST.NEW) { learned++; }
+        }
+        all.push({
+          id: u.id,
+          w: u.unit,
+          zh: u.book,
+          prog: learned + '/' + u.count,
+          cur: u.id === uid,
+          idx: i
+        });
+      }
+      this.head = UNITS.length + ' 个单元';
+      this.emptyText = '没有单元';
+      this.fill(all);
+    },
+
+    buildMine() {
+      const mine = S.mineAll();
+      const all = [];
+      for (let k = 0; k < mine.length; k++) {
+        all.push({ w: mine[k].w, zh: mine[k].zh, mi: k, del: true });
+      }
+      this.head = mine.length + ' / ' + B.P.mineMax;
+      this.emptyText = '还没有自加的词，去「词库」里搜词添加';
+      this.fill(all);
+    },
+
+    buildDropped() {
+      const uid = S.unitId();
+      let unitIdx = 0;
+      for (let i = 0; i < UNITS.length; i++) {
+        if (UNITS[i].id === uid) { unitIdx = i; break; }
+      }
+      loadUnit(uid, (words) => {
+        if (!words || !words.length) { this.head = '读取失败'; this.fill([]); return; }
+        const base = S.UOFF[unitIdx] || 0;
+        const all = [];
+        for (let k = 0; k < words.length; k++) {
+          if (S.stateOf(base + k) === B.ST.DROP) {
+            all.push({ w: words[k].w, zh: words[k].zh, gi: base + k, restore: true });
+          }
+        }
+        this.head = all.length + ' 个';
+        this.emptyText = '没有被放弃的词';
+        this.fill(all);
+      });
+    },
+
+    fill(all) {
+      this.all = all;
+      this.rows = all;
+      this.empty = all.length === 0;
+    },
+
+    tapRow(item) {
+      if (this.tab === 0) {
+        // 纯查看：点单元进去看这个单元要背的单词，改单元在「背词设置 → 优先级」里
+        router.push({ uri: 'pages/unit', params: { u: item.idx } });
+        return;
+      }
+      if (this.tab === 1 && item.del) {
+        try {
+          S.mineDel(item.mi);
+          S.flush();
+        } catch (e) { console.error('背词：删词失败 ' + e); }
+        this.rebuild();
+        return;
+      }
+      if (this.tab === 2 && item.restore) {
+        try {
+          const clk = S.clock();
+          S.restore(item.gi, clk.hour);
+          S.flush();
+        } catch (e) { console.error('背词：捞回失败 ' + e); }
+        this.rebuild();
+      }
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

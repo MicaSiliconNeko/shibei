@@ -1,0 +1,10 @@
+# 构建产物 / 依赖 / 本地环境与工具（不随仓库发布）
+node_modules/
+build/
+dist/
+sign/
+tools/
+HANDOFF.md
+jsconfig.json
+*.log
+.DS_Store

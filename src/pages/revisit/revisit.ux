@@ -1,0 +1,137 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">已毕业 {{grad}}</text>
+    <text class="title">回访</text>
+
+    <list class="list" if="{{!empty}}">
+      <list-item type="rrow" class="row" for="{{item in rows}}" @click="pull(item)">
+        <div class="lft">
+          <text class="w">{{item.w}}</text>
+          <text class="zh">{{item.zh}}</text>
+        </div>
+        <div class="rgt">
+          <text class="lvl">{{item.lvl}}</text>
+          <text class="left" if="{{!item.ready}}">{{item.left}}</text>
+          <text class="now" if="{{item.ready}}">可回访</text>
+        </div>
+      </list-item>
+    </list>
+
+    <text class="empty" if="{{empty}}">还没有毕业的词，答对 3 次就会毕业</text>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w { font-size: 32px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .zh { font-size: 28px; color: rgba(255, 255, 255, 0.55); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .rgt { width: 110px; flex-direction: column; justify-content: center; align-items: flex-end; }
+  .lvl { font-size: 24px; color: #0d6eff; text-align: right; }
+  .left { font-size: 22px; color: rgba(255, 255, 255, 0.4); text-align: right; margin-top: 2px; }
+  .now { font-size: 22px; color: #0d6eff; text-align: right; margin-top: 2px; }
+
+  .empty { position: absolute; left: 6px; top: 200px; width: 324px; font-size: 24px; color: rgba(255, 255, 255, 0.35); text-align: center; lines: 3; text-overflow: ellipsis; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import prompt from '@system.prompt';
+  import { loadUnit, release } from '../../common/scripts/list.js';
+  import { UNITS } from '../../common/dict/index.js';
+  import * as S from '../../common/scripts/store.js';
+  import * as B from '../../common/scripts/brain.js';
+
+  function fmtHour(h) {
+    if (h >= 24) { return Math.round(h / 24) + ' 天'; }
+    return h + ' 小时';
+  }
+
+  export default {
+    data: {
+      grad: 0,
+      rows: [],
+      empty: false,
+      all: []
+    },
+
+    onInit() {
+      S.init(() => {
+        try { this.rebuild(); } catch (e) { console.error('背词：回访页异常 ' + e); }
+      });
+    },
+
+    onDestroy() { try { release(); } catch (e) {} },
+
+    rebuild() {
+      const nowHour = S.clock().hour;
+      const uid = S.unitId();
+      let unitIdx = 0;
+      for (let i = 0; i < UNITS.length; i++) {
+        if (UNITS[i].id === uid) { unitIdx = i; break; }
+      }
+      const base = S.UOFF[unitIdx] || 0;
+
+      const collect = (items) => {
+        const out = [];
+        for (let k = 0; k < items.length; k++) {
+          const it = items[k];
+          const r = S.get(it.i);
+          if (r.state !== B.ST.GRAD) { continue; }
+          const dueIn = r.due - nowHour;
+          out.push({
+            i: it.i,
+            w: it.w,
+            zh: it.zh,
+            lvl: fmtHour(B.revisitHours(r.rv)),
+            ready: dueIn <= 0,
+            left: dueIn > 0 ? (fmtHour(dueIn) + '后') : ''
+          });
+        }
+        out.sort(function (a, b) { return a.ready === b.ready ? 0 : (a.ready ? -1 : 1); });
+        return out;
+      };
+
+      const mine = S.mineAll();
+      const mbase = S.mineBase();
+      const mitems = [];
+      for (let k = 0; k < mine.length; k++) {
+        mitems.push({ i: mbase + k, w: mine[k].w, zh: mine[k].zh });
+      }
+
+      loadUnit(uid, (words) => {
+        const uitems = [];
+        if (words) {
+          for (let k = 0; k < words.length; k++) {
+            uitems.push({ i: base + k, w: words[k].w, zh: words[k].zh });
+          }
+        }
+        const all = collect(mitems).concat(collect(uitems));
+        this.all = all;
+        this.rows = all;
+        this.grad = all.length;
+        this.empty = all.length === 0;
+      });
+    },
+
+    pull(item) {
+      try {
+        S.revisitNow(item.i, S.clock().hour);
+        S.flush();
+        prompt.showToast({ message: '下一场会抽到它', duration: 1500 });
+      } catch (e) {
+        console.error('背词：提前回访失败 ' + e);
+      }
+      this.rebuild();
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

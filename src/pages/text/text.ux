@@ -1,0 +1,171 @@
+<template>
+  <div class="page">
+    <!-- 载入提示 -->
+    <div class="loading" if="{{loading}}">
+      <text class="ltxt">正在载入课文</text>
+    </div>
+
+    <!-- 整屏纵向滚动，内容一直往下排（照电子书 textReader 的做法） -->
+    <scroll id="tx" scroll-y="{{true}}" bounces="{{true}}" class="sc" if="{{!loading}}">
+      <div class="ctn" @click="onTap">
+        <text class="ttl">{{title}}</text>
+        <text class="auth">{{author}}</text>
+        <text class="para" for="{{item in items}}" id="{{item.id}}">{{item.t}}</text>
+        <text class="foot">全篇完</text>
+      </div>
+    </scroll>
+
+    <!-- 顶栏：默认隐藏，单击/双击正文后出现 -->
+    <image class="hd" if="{{showUi}}" src="/common/images/hd.png" />
+    <image class="backbtn" if="{{showUi}}" src="/common/images/back.png" onclick="goBack" />
+    <marquee class="tname" if="{{showUi && long}}" scrollamount="30" text-offset="25">{{title}}</marquee>
+    <text class="tname" if="{{showUi && !long}}">{{title}}</text>
+
+    <div class="jump" if="{{showUi && recite}}" @click="jump">
+      <text class="jumpt">跳转课标要求</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+
+  .loading { position: absolute; left: 0px; top: 0px; width: 336px; height: 480px; justify-content: center; align-items: center; }
+  .ltxt { font-size: 26px; color: rgba(255, 255, 255, 0.5); text-align: center; }
+
+  .sc { position: absolute; left: 0px; top: 0px; width: 336px; height: 480px; }
+  .ctn { position: absolute; left: 0px; top: 104px; width: 336px; padding-bottom: 40px; padding-left: 12px; padding-right: 12px; flex-direction: column; align-items: center; }
+
+  .ttl { width: 312px; font-size: 32px; font-weight: bold; color: #ffffff; text-align: center; lines: 2; margin-bottom: 6px; }
+  .auth { width: 312px; font-size: 22px; color: rgba(255, 255, 255, 0.5); text-align: center; lines: 2; margin-bottom: 14px; }
+  .para { width: 312px; font-size: 26px; line-height: 40px; color: #ffffff; text-align: left; margin-bottom: 16px; }
+  .foot { width: 312px; font-size: 20px; color: rgba(255, 255, 255, 0.25); text-align: center; margin-top: 10px; }
+
+  .hd { position: absolute; left: 0px; top: 0px; width: 336px; height: 92px; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .tname { position: absolute; left: 82px; top: 24px; width: 170px; font-size: 24px; font-weight: bold; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+
+  .jump { position: absolute; left: 258px; top: 12px; width: 72px; height: 60px; justify-content: center; align-items: center; border-radius: 18px; background-color: #262626; border-width: 2px; border-style: solid; border-color: #0d6eff; }
+  .jumpt { font-size: 18px; color: #0d6eff; text-align: center; lines: 2; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import prompt from '@system.prompt';
+  import brightness from '@system.brightness';
+  import { load } from '../../common/scripts/cn.js';
+  import * as S from '../../common/scripts/store.js';
+
+  // 估算「跳到第几段」的滚动位置：与上面 CSS 手工对应，改样式要同步改这里
+  const CPL = 12;
+  const LH = 40;
+  const GAP = 16;
+  const TOP = 104 + 32 + 6 + 22 + 14;
+
+  export default {
+    data: {
+      b: 0,
+      t: 0,
+      title: '',
+      author: '',
+      recite: 0,
+      items: [],
+      lines: [],
+      loading: true,
+      showUi: false,
+      long: false,
+      gesture: 'single'
+    },
+
+    onInit() {
+      this.clickCount = 0;
+      this.clickTimer = null;
+      this.turnedOn = false;
+      this.boot();
+    },
+
+    onDestroy() {
+      if (this.clickTimer) { clearTimeout(this.clickTimer); this.clickTimer = null; }
+      if (this.turnedOn) {
+        try { brightness.setKeepScreenOn({ keepScreenOn: false }); } catch (e) {}
+      }
+    },
+
+    boot() {
+      S.init(() => {
+        try {
+          this.gesture = S.knob('gesture') || 'single';
+          if (S.knob('keepOn')) {
+            brightness.setKeepScreenOn({ keepScreenOn: true });
+            this.turnedOn = true;
+          }
+        } catch (e) { console.error('背词：读设置失败 ' + e); }
+      });
+      load((books) => {
+        if (!books || !books[this.b] || !books[this.b].texts[this.t]) {
+          this.loading = false;
+          this.title = '读取失败';
+          this.items = [{ id: 'p0', t: '课文数据读取失败' }];
+          this.lines = [1];
+          return;
+        }
+        const tx = books[this.b].texts[this.t];
+        this.title = tx.title;
+        this.author = tx.author;
+        this.recite = tx.recite || 0;
+        this.long = tx.title.length > 7;
+        const items = [];
+        const lines = [];
+        for (let i = 0; i < tx.paras.length; i++) {
+          items.push({ id: 'p' + i, t: tx.paras[i] });
+          lines.push(Math.max(1, Math.ceil(tx.paras[i].length / CPL)));
+        }
+        this.items = items;
+        this.lines = lines;
+        this.loading = false;
+      });
+    },
+
+    /** 单击/双击切换顶栏（照电子书 detail 页的 gestureMode 逻辑） */
+    onTap() {
+      if (this.gesture === 'double') {
+        this.clickCount += 1;
+        if (this.clickTimer) { clearTimeout(this.clickTimer); }
+        if (this.clickCount === 2) {
+          this.clickCount = 0;
+          this.showUi = !this.showUi;
+          return;
+        }
+        this.clickTimer = setTimeout(() => {
+          this.clickCount = 0;
+        }, 300);
+      } else {
+        this.showUi = !this.showUi;
+      }
+    },
+
+    /** 跳到「背诵第 X 段」：按字数估算偏移，直接滚过去 */
+    jump() {
+      const target = this.recite - 1;
+      if (target < 0 || target >= this.lines.length) {
+        prompt.showToast({ message: '没找到第 ' + this.recite + ' 段', duration: 1500 });
+        return;
+      }
+      let y = TOP;
+      for (let i = 0; i < target; i++) {
+        y += this.lines[i] * LH + GAP;
+      }
+      y = Math.max(0, y - 8);
+      try {
+        const el = this.$element('tx');
+        if (el && el.scrollTo) {
+          el.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      } catch (e) {
+        console.error('背词：跳转失败 ' + e);
+      }
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

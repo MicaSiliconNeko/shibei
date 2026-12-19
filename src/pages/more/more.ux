@@ -1,0 +1,104 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">{{nowTime}}</text>
+    <text class="title">菜单</text>
+
+    <!-- 照计算器菜单：108 高的整块卡片 + 左标题右箭头，可滚动 -->
+    <list class="list">
+      <list-item type="mrow" class="item" for="{{item in items}}" @click="open(item)">
+        <div class="lft">
+          <text class="ititle">{{item.t}}</text>
+          <text class="idesc">{{item.d}}</text>
+        </div>
+        <text class="chev">&gt;</text>
+      </list-item>
+    </list>
+
+    <div class="fade">
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.55);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.51);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.43);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.33);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.20);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.05);"></div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 24px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .item { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .ititle { font-size: 32px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .idesc { font-size: 28px; color: rgba(255, 255, 255, 0.55); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .fade { position: absolute; left: 0px; top: 84px; width: 336px; height: 24px; flex-direction: column; }
+  .chev { font-size: 32px; color: rgba(255, 255, 255, 0.3); text-align: center; }
+</style>
+
+<script>
+  import router from '@system.router';
+
+  export default {
+    data: {
+      nowTime: '',
+      timer: null,
+      items: [
+        { t: '词库', d: '自行搜索加词', uri: 'pages/dict' },
+        { t: '背词表', d: '查看添加和默认的背表', uri: 'pages/lists' },
+        { t: '毕业词回访', d: '按 3 小时到 15 天回访', uri: 'pages/revisit' },
+        { t: '背词设置', d: '调整背词方式', uri: 'pages/settings' },
+        { t: '语文设置', d: '常亮与手势', uri: 'pages/cnset' },
+        { t: '关于', d: '作者与词库来源', uri: 'pages/about' }
+      ]
+    },
+
+    onInit() {
+      this.updateTime();
+      this.timer = setInterval(() => {
+        this.updateTime();
+      }, 60000);
+    },
+
+    onShow() {
+      this.updateTime();
+    },
+
+    onHide() {
+      this.stopClock();
+    },
+
+    onDestroy() {
+      this.stopClock();
+    },
+
+    updateTime() {
+      try {
+        const d = new Date();
+        const h = d.getHours();
+        const m = d.getMinutes();
+        this.nowTime = (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+      } catch (e) {
+        console.error('背词：取时间异常 ' + e);
+      }
+    },
+
+    stopClock() {
+      if (this.timer) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+    },
+
+    open(item) {
+      router.push({ uri: item.uri });
+    },
+
+    goBack() { router.back(); }
+  };
+</script>

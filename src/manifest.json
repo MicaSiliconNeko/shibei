@@ -1,0 +1,110 @@
+{
+  "package": "io.github.micasiliconneko.beici",
+  "name": "拾背",
+  "versionName": "0.8.3",
+  "versionCode": 22,
+  "minPlatformVersion": 1200,
+  "icon": "/common/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.file"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.brightness"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 336,
+    "debug": false
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/learn": {
+        "component": "learn"
+      },
+      "pages/check": {
+        "component": "check"
+      },
+      "pages/wrong": {
+        "component": "wrong"
+      },
+      "pages/more": {
+        "component": "more"
+      },
+      "pages/settings": {
+        "component": "settings"
+      },
+      "pages/bank": {
+        "component": "bank"
+      },
+      "pages/dropped": {
+        "component": "dropped"
+      },
+      "pages/content": {
+        "component": "content"
+      },
+      "pages/dict": {
+        "component": "dict"
+      },
+      "pages/lists": {
+        "component": "lists"
+      },
+      "pages/about": {
+        "component": "about"
+      },
+      "pages/revisit": {
+        "component": "revisit"
+      },
+      "pages/chinese": {
+        "component": "chinese"
+      },
+      "pages/text": {
+        "component": "text"
+      },
+      "pages/strength": {
+        "component": "strength"
+      },
+      "pages/priority": {
+        "component": "priority"
+      },
+      "pages/cnset": {
+        "component": "cnset"
+      },
+      "pages/unitsel": {
+        "component": "unitsel"
+      },
+      "pages/unit": {
+        "component": "unit"
+      },
+      "pages/physics": {
+        "component": "physics"
+      },
+      "pages/pform": {
+        "component": "pform"
+      },
+      "pages/pdetail": {
+        "component": "pdetail"
+      }
+    }
+  },
+  "display": {
+    "backgroundColor": "#000000"
+  }
+}

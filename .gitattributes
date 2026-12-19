@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.docx binary
+src/common/dict/words.txt -text
+src/common/dict/dic.txt -text
+src/common/chinese/chinese.txt -text
+src/common/physics/physics.txt -text

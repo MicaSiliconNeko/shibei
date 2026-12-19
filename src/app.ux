@@ -1,0 +1,10 @@
+<script>
+  export default {
+    onCreate() {
+      console.info('背词：app onCreate');
+    },
+    onDestroy() {
+      console.info('背词：app onDestroy');
+    }
+  };
+</script>

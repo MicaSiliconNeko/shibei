@@ -1,0 +1,145 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">{{head}}</text>
+    <text class="title">语文</text>
+
+    <!-- 册 -->
+    <list class="list" if="{{mode == 'books'}}">
+      <list-item type="bookrow" class="row" for="{{item in books}}" @click="openBook(item)">
+        <div class="lft">
+          <text class="w">{{item.name}}</text>
+          <text class="zh">{{item.n}} 篇</text>
+        </div>
+        <text class="chev">&gt;</text>
+      </list-item>
+    </list>
+
+    <!-- 篇 -->
+    <list class="list" if="{{mode == 'texts'}}">
+      <list-item type="textrow" class="row" for="{{item in rows}}" @click="openText(item)">
+        <div class="lft">
+          <marquee class="w" if="{{item.long}}" scrollamount="30" text-offset="25">{{item.title}}</marquee>
+          <text class="w" if="{{!item.long}}">{{item.title}}</text>
+          <text class="zh">{{item.author}}</text>
+        </div>
+        <text class="chev">&gt;</text>
+      </list-item>
+    </list>
+
+    <div class="fade">
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.92);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.70);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.48);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.26);"></div>
+      <div style="width: 336px; height: 4px; background-color: rgba(0, 0, 0, 0.10);"></div>
+    </div>
+
+    <text class="empty" if="{{empty}}">{{emptyText}}</text>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w { width: 250px; height: 40px; line-height: 40px; font-size: 32px; color: #ffffff; }
+  .zh { font-size: 28px; color: rgba(255, 255, 255, 0.55); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .badge { font-size: 22px; color: #0d6eff; text-align: right; margin-right: 10px; }
+  .chev { font-size: 32px; color: rgba(255, 255, 255, 0.3); text-align: center; }
+
+  .fade { position: absolute; left: 0px; top: 84px; width: 336px; height: 20px; flex-direction: column; }
+  .empty { position: absolute; left: 6px; top: 200px; width: 324px; font-size: 24px; color: rgba(255, 255, 255, 0.35); text-align: center; lines: 3; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import { load } from '../../common/scripts/cn.js';
+
+  export default {
+    data: {
+      mode: 'books',
+      head: '',
+      books: [],
+      rows: [],
+      b: 0,
+      all: [],
+      empty: false,
+      emptyText: '课文读取失败'
+    },
+
+    onInit() {
+      // 从阅读页 replace 回来时带 b 参数，直接落到那一册的篇目
+      if (this.b) { this.mode = 'texts'; }
+      this.boot();
+    },
+
+    boot() {
+      load((books) => {
+        if (!books || !books.length) {
+          this.empty = true;
+          this.head = '读取失败';
+          return;
+        }
+        const list = [];
+        let total = 0;
+        for (let i = 0; i < books.length; i++) {
+          list.push({ name: books[i].name, n: books[i].texts.length, idx: i });
+          total += books[i].texts.length;
+        }
+        this.books = list;
+        this.all = books;
+        this.head = total + ' 篇';
+        if (this.mode === 'texts') { this.slice(this.b); }
+      });
+    },
+
+    openBook(item) {
+      this.slice(item.idx);
+    },
+
+    slice(bi) {
+      const books = this.all;
+      if (!books || !books[bi]) { return; }
+      this.b = bi;
+      this.mode = 'texts';
+      const rows = [];
+      for (let k = 0; k < books[bi].texts.length; k++) {
+        const t = books[bi].texts[k];
+        rows.push({ title: t.title, author: t.author, recite: t.recite, ti: k, long: t.title.length > 7 });
+      }
+      this.rows = rows;
+      this.head = books[bi].name;
+      this.empty = rows.length === 0;
+      this.emptyText = '这一册没有篇目';
+    },
+
+    openText(item) {
+      router.push({ uri: 'pages/text', params: { b: this.b, t: item.ti } });
+    },
+
+    goBack() {
+      if (this.mode === 'texts') {
+        this.mode = 'books';
+        this.head = (this.all ? this.all.length : 0) + ' 册';
+        this.empty = false;
+        return;
+      }
+      router.back();
+    },
+
+    onBackPress() {
+      if (this.mode === 'texts') {
+        this.mode = 'books';
+        this.head = (this.all ? this.all.length : 0) + ' 册';
+        return true;
+      }
+      return false;
+    }
+  };
+</script>

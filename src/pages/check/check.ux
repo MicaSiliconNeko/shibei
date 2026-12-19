@@ -1,0 +1,737 @@
+<template>
+  <div class="page">
+    <!-- 顶栏：左圆钮 + 进度 + 右主按钮 -->
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="prog">{{prog}}</text>
+    <div class="actbtn" onclick="onAction">
+      <text class="acttext">{{btnText}}</text>
+    </div>
+
+    <!-- 单词输入区 -->
+    <div class="inputbox">
+      <text class="inputtext" if="{{inputText && !inputLong}}">{{inputText}}</text>
+      <text class="inputtext sm" if="{{inputText && inputLong}}">{{inputText}}</text>
+      <text class="inputph" if="{{inputEmpty}}">{{ph}}</text>
+      <div class="delin" @click="onDel">
+        <image class="delic" src="/common/images/del.png" />
+      </div>
+    </div>
+
+    <!-- 中文 / 判定 / 提示 -->
+    <div class="midbox">
+      <text class="main" if="{{mainText}}">{{mainText}}</text>
+      <text class="sub ok" if="{{subCls == 'ok'}}">{{subText}}</text>
+      <text class="sub bad" if="{{subCls == 'bad' && !subLong}}">{{subText}}</text>
+      <text class="sub bad sm2" if="{{subCls == 'bad' && subLong}}">{{subText}}</text>
+      <text class="sub dim" if="{{subCls == 'dim'}}">{{subText}}</text>
+    </div>
+
+    <!-- 键盘区（照词典原样：键 60 / 步进 63 / 行距 55 / 内容 630 + 横向滚动） -->
+    <div class="kb">
+      <scroll id="kbScroll" class="kbsc" scroll-x="{{true}}">
+        <div class="kbin">
+          <div class="krow" style="left: 0px; top: 0px; width: 630px;">
+            <text class="key" for="{{item in row1}}" @click="onKey(item)">{{item}}</text>
+          </div>
+          <div class="krow" style="left: 32px; top: 55px; width: 567px;">
+            <text class="key" for="{{item in row2}}" @click="onKey(item)">{{item}}</text>
+          </div>
+          <div class="krow" style="left: 64px; top: 110px; width: 504px;">
+            <text class="key" for="{{item in row3}}" @click="onKey(item)">{{item}}</text>
+            <image class="keyimg" src="/common/images/space.png" @click="onSpace" />
+          </div>
+        </div>
+      </scroll>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    position: relative;
+  }
+
+  /* 圆钮 72×72 */
+  .backbtn {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .prog {
+    position: absolute;
+    left: 82px;
+    top: 30px;
+    width: 88px;
+    font-size: 22px;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+  }
+
+  .actbtn {
+    position: absolute;
+    left: 174px;
+    top: 14px;
+    width: 156px;
+    height: 56px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 28px;
+    background-color: #0d6eff;
+  }
+
+  .acttext {
+    font-size: 26px;
+    color: #ffffff;
+    text-align: center;
+  }
+
+  /* 输入区：324×88，只描边不填充 */
+  .inputbox {
+    position: absolute;
+    left: 6px;
+    top: 86px;
+    width: 324px;
+    height: 88px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px;
+    border-width: 3px;
+    border-style: solid;
+    border-color: #262626;
+    padding-left: 12px;
+    padding-right: 8px;
+  }
+
+  .inputtext {
+    flex: 1;
+    font-size: 32px;
+    color: #ffffff;
+    text-align: center;
+    lines: 2;
+    text-overflow: ellipsis;
+  }
+
+  .inputph {
+    flex: 1;
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.3);
+    text-align: center;
+  }
+
+  /* 退格键挪到输入框右侧：拇指够得到，也不跟字母抢键盘空间 */
+  .delin {
+    width: 52px;
+    height: 52px;
+    margin-left: 6px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 26px;
+    background-color: #262626;
+    border-width: 3px;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .delic {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* 中文 / 判定区 */
+  .midbox {
+    position: absolute;
+    left: 6px;
+    top: 178px;
+    width: 324px;
+    height: 122px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .main {
+    font-size: 28px;
+    color: #ffffff;
+    text-align: center;
+    lines: 2;
+    text-overflow: ellipsis;
+    width: 324px;
+  }
+
+  .sub {
+    font-size: 24px;
+    text-align: center;
+    lines: 2;
+    text-overflow: ellipsis;
+    width: 324px;
+    margin-top: 8px;
+  }
+
+  .ok {
+    color: #34c759;
+  }
+
+  .bad {
+    color: #fe2626;
+  }
+
+  .inputtext.sm { font-size: 22px; lines: 3; }
+  .sub.sm2 { font-size: 20px; lines: 3; }
+
+  .dim {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* 键盘：视口高度必须等于内容高度，否则第三行被裁 */
+  .kb {
+    position: absolute;
+    left: 0px;
+    bottom: 8px;   /* 屏幕底部有圆角，贴 0 会把第三行按键啃掉一条 */
+    width: 336px;
+    height: 176px;
+  }
+
+  .kbsc {
+    position: absolute;
+    left: 0px;
+    top: 6px;
+    width: 336px;
+    height: 170px;
+  }
+
+  .kbin {
+    position: relative;
+    left: 6px;
+    width: 630px;
+    height: 170px;
+  }
+
+  .krow {
+    position: absolute;
+    height: 60px;
+    flex-direction: row;
+  }
+
+  .key {
+    width: 60px;
+    height: 60px;
+    margin-right: 3px;
+    border-radius: 30px;
+    background-color: #262626;
+    border-width: 3px;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  .keyimg {
+    width: 60px;
+    height: 60px;
+  }
+
+</style>
+
+<script>
+  import router from '@system.router';
+  import prompt from '@system.prompt';
+  // list.js 只有具名导出，没有 default：写 `import list from ...` 会拿到 undefined，
+  // onInit 一调用就抛异常 → phase 卡在 loading → 键盘点了没反应。
+  import { loadUnit, release, readUnitAt } from '../../common/scripts/list.js';
+  import { UNITS } from '../../common/dict/index.js';
+  import * as B from '../../common/scripts/brain.js';
+  import * as S from '../../common/scripts/store.js';
+
+  export default {
+    data: {
+      row1: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      row2: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      row3: ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
+
+      phase: 'loading',   // loading / gate / present / type / copy / retry / hint / ok / fail / done / empty
+      btnText: '提交',
+      prog: '',
+      ph: '单词输入区',
+
+      word: '',
+      zh: '',
+      inputText: '',
+      inputEmpty: true,
+      mainText: '',
+      subText: '',
+      subCls: 'dim',
+
+      // 场内状态
+      items: [],
+      cur: 0,
+      submits: 0,
+      budget: 14,
+      practice: 0,      // 1 = 练习模式（从错词/深挖里抽）
+      inputLong: false,
+      subLong: false,
+      results: [],
+      wrongCount: 0
+    },
+
+    onInit() {
+      console.info('背词：检验页 onInit');
+      this.boot();
+    },
+
+    onDestroy() {
+      this.settleAll(true);
+      try { release(); } catch (e) { console.error('背词：release 异常 ' + e); }
+    },
+
+    /** 返回键 = 结算并退出（不能只依赖 onDestroy） */
+    onBackPress() {
+      this.settleAll(true);
+      router.back();
+      return true;
+    },
+
+    /* ---------------- 启动 ---------------- */
+
+    boot() {
+      S.init((ok) => {
+        try {
+          if (!ok) {
+            this.phase = 'empty';
+            this.mainText = '存储不可用';
+            this.subText = '本次成绩不会保存';
+            this.subCls = 'bad';
+          }
+          this.budget = S.knob('budget');
+          const clk = S.clock();
+          // 不再限制防刷：只给软提示
+          if (!this.practice) {
+            try {
+              const tips = S.paceTips(clk.now);
+              if (tips && tips.length) {
+                prompt.showToast({ message: tips[0], duration: 2500 });
+              }
+            } catch (e2) { console.error('背词：提示异常 ' + e2); }
+          }
+          this.startSession(clk);
+        } catch (e) {
+          this.phase = 'empty';
+          this.btnText = '返回';
+          this.mainText = '启动失败';
+          this.subText = String(e);
+          this.subCls = 'bad';
+          console.error('背词：boot 异常 ' + e);
+        }
+      });
+    },
+
+    /**
+     * 选词：候选池 = 我的词表 + 全部课本词（只在当前单元收新词）。
+     * 这样错词、毕业词、自加词能跨单元参与调度，而不是被当前这本课本关住。
+     */
+    startSession(clk) {
+      const uid = S.unitId();
+      const unitIdx = this.unitIndex(uid);
+      loadUnit(uid, (words) => {
+        if (!words || !words.length) {
+          this.phase = 'empty';
+          this.btnText = '返回';
+          this.mainText = '词库读取失败';
+          this.subText = '';
+          return;
+        }
+        const today = clk.today;
+        const cand = [];
+        const mine = S.mineAll();
+        const mbase = S.mineBase();
+        // 背哪里由「背词设置 → 优先级」决定：scope=book 只背当前单元，scope=mine 只背我的词表
+        const scope = S.knob('scope') || 'book';
+
+        if (scope === 'mine') {
+          for (let k = 0; k < mine.length; k++) {
+            const r = S.get(mbase + k);
+            cand.push({
+              i: mbase + k, state: r.state, strikes: r.strikes, good: r.good,
+              pin_left: r.pin_left, due: r.due, last_seq: r.last_seq
+            });
+          }
+        } else {
+          const base = S.UOFF[unitIdx] || 0;
+          for (let k = 0; k < words.length; k++) {
+            const i = base + k;
+            const r = S.get(i);
+            cand.push({
+              i: i, state: r.state, strikes: r.strikes, good: r.good,
+              pin_left: r.pin_left, due: r.due, last_seq: r.last_seq
+            });
+          }
+        }
+
+        let pool = cand;
+        if (this.practice) {
+          // 练习模式：只从错词（pinned）和深挖（deep）里抽，不拉新词
+          pool = [];
+          for (let k = 0; k < cand.length; k++) {
+            const st = cand[k].state;
+            if (st === B.ST.PINNED || st === B.ST.DEEP) { pool.push(cand[k]); }
+          }
+        }
+        const picked = B.pick(pool, {
+          nowHour: clk.hour,
+          seq: S.seq() + 1,
+          dailyNewUsed: this.practice ? 0 : S.newUsed(today),
+          budget: this.budget,
+          pinK: S.knob('pinK'),
+          dailyNew: this.practice ? 0 : S.knob('dailyNew'),
+          maxWords: S.knob('maxWords'),
+          order: this.practice ? 0 : S.knob('order'),
+          newPerSession: this.practice ? 0 : B.P.newPerSession
+        });
+        if (!picked.length) {
+          this.phase = 'empty';
+          this.btnText = '返回';
+          this.mainText = this.practice ? '没有可练的错词' : '暂无待练词';
+          this.subText = this.practice ? '错词都练完了' : ((S.knob('scope') === 'mine') ? '我的词表还是空的，去词库加词' : '这个单元可能都学完了，去优先级里换个单元');
+          this.subCls = 'dim';
+          return;
+        }
+        this.resolveWords(picked, unitIdx, words, mine);
+      });
+    },
+
+    /** 给选出来的词补上词条文本：当前单元和自加词现成，跨单元的按单元补读 */
+    resolveWords(picked, curIdx, curWords, mine) {
+      const mbase = S.mineBase();
+      const need = {};
+      for (let k = 0; k < picked.length; k++) {
+        const p = picked[k];
+        if (p.i >= mbase) {
+          const m = mine[p.i - mbase];
+          p.word = m ? m.w : '';
+          p.zh = m ? m.zh : '';
+          continue;
+        }
+        const u = S.unitIndexOf(p.i);
+        if (u === curIdx) {
+          const w = curWords[p.i - (S.UOFF[u] || 0)];
+          p.word = w ? w.w : '';
+          p.zh = w ? w.zh : '';
+        } else {
+          need[u] = 1;
+        }
+      }
+      const keys = Object.keys(need);
+      if (!keys.length) { this.beginSession(picked); return; }
+      let left = keys.length;
+      const done = () => {
+        left -= 1;
+        if (left <= 0) { this.beginSession(picked); }
+      };
+      for (let k = 0; k < keys.length; k++) {
+        const u = parseInt(keys[k], 10);
+        readUnitAt(u, (ws) => {
+          if (ws) {
+            const base = S.UOFF[u] || 0;
+            for (let j = 0; j < picked.length; j++) {
+              const p = picked[j];
+              if (p.i >= mbase || p.word) { continue; }
+              if (S.unitIndexOf(p.i) !== u) { continue; }
+              const w = ws[p.i - base];
+              p.word = w ? w.w : '';
+              p.zh = w ? w.zh : '';
+            }
+          }
+          done();
+        });
+      }
+    },
+
+    beginSession(picked) {
+      const items = [];
+      for (let k = 0; k < picked.length; k++) {
+        if (picked[k].word) { items.push(picked[k]); }
+      }
+      if (!items.length) {
+        this.phase = 'empty';
+        this.btnText = '返回';
+        this.mainText = '词条读取失败';
+        this.subText = '';
+        return;
+      }
+      this.items = items;
+      this.cur = 0;
+      this.submits = 0;
+      this.results = [];
+      this.showWord();
+    },
+
+    unitIndex(uid) {
+      for (let i = 0; i < UNITS.length; i++) {
+        if (UNITS[i].id === uid) { return i; }
+      }
+      return 0;
+    },
+
+    /* ---------------- 场内闭环 ---------------- */
+
+    showWord() {
+      const it = this.items[this.cur];
+      if (!it) { this.endSession(); return; }
+      this.word = it.word;
+      this.zh = it.zh;
+      this.wrongCount = 0;
+      this.prog = (this.cur + 1) + '/' + this.items.length;
+
+      if (it.state === B.ST.NEW) {
+        // 新词先呈现一遍：答案先亮在输入框里，点按钮才盖掉
+        this.phase = 'present';
+        this.btnText = '开始默写';
+        this.ph = '';
+        this.inputText = it.word;
+        this.inputEmpty = false;
+        this.mainText = it.zh;
+        this.subText = '看一眼，然后开始默写';
+        this.subCls = 'dim';
+        return;
+      }
+      this.beginType();
+    },
+
+    beginType() {
+      this.phase = 'type';
+      this.btnText = '提交';
+      this.ph = '看中文，打英文';
+      this.inputText = '';
+      this.inputEmpty = true;
+      this.inputLong = false;
+      this.mainText = this.zh;
+      this.subText = '提交 ' + this.submits + '/' + this.budget;
+      this.subCls = 'dim';
+    },
+
+    onAction() {
+      const p = this.phase;
+      if (p === 'present') { this.beginType(); return; }
+      if (p === 'ok' || p === 'bad' || p === 'fail') { this.next(); return; }
+      if (p === 'gate' || p === 'empty' || p === 'done') { router.back(); return; }
+      this.submit();
+    },
+
+    submit() {
+      if (!this.inputText) { return; }
+      const p = this.phase;
+      const typed = B.norm(this.inputText);
+      const ans = B.norm(this.word);
+
+      // 抄写：不判对错，必须照着打全（打错就重打，不额外扣预算）
+      if (p === 'copy') {
+        if (!typed) { return; }
+        if (typed === ans) {
+          this.submits += 1;
+          this.beginRetry();
+        } else {
+          this.subText = '还差一点，照着上面的词再打一遍';
+          this.subCls = 'dim';
+          this.inputText = '';
+          this.inputEmpty = true;
+        this.inputLong = false;
+      this.inputLong = false;
+        }
+        return;
+      }
+
+      this.submits += 1;
+
+      if (typed === ans) {
+        if (p === 'hint' || p === 'retry') { this.finishWord(B.RES.MESSY); }
+        else { this.finishWord(B.RES.CLEAN); }
+        return;
+      }
+
+      // 错
+      if (p === 'type') {
+        // 第一次错：完整展示原词，抄写一遍
+        this.phase = 'copy';
+        this.btnText = '抄好了';
+        this.ph = '照着打一遍';
+        this.inputText = '';
+        this.inputEmpty = true;
+        this.inputLong = false;
+      this.inputLong = false;
+        this.mainText = this.word;
+        this.subText = '抄写一遍，然后收起来再考';
+        this.subCls = 'dim';
+        return;
+      }
+      if (p === 'retry') {
+        // 第二次错：给首字母 + 词长，再考一次
+        this.phase = 'hint';
+        this.btnText = '提交';
+        this.ph = '按提示再打一次';
+        this.inputText = '';
+        this.inputEmpty = true;
+        this.inputLong = false;
+      this.inputLong = false;
+        this.mainText = this.zh;
+        this.subText = B.hintOf(this.word);
+        this.subCls = 'dim';
+        return;
+      }
+      if (p === 'hint') {
+        // 提示后仍错 -> fail
+        this.finishWord(B.RES.FAIL);
+      }
+    },
+
+    beginRetry() {
+      this.phase = 'retry';
+      this.btnText = '提交';
+      this.ph = '收起来了，再打一次';
+      this.inputText = '';
+      this.inputEmpty = true;
+      this.inputLong = false;
+      this.mainText = this.zh;
+      this.subText = '再默写一次';
+      this.subCls = 'dim';
+    },
+
+    finishWord(res) {
+      const it = this.items[this.cur];
+      this.results.push({ i: it.i, res: res, revisit: it.state === B.ST.GRAD });
+      this.btnText = '下一个';
+      this.mainText = this.zh;
+      if (res === B.RES.CLEAN) {
+        this.phase = 'ok';
+        this.subText = '正确';
+        this.subCls = 'ok';
+      } else if (res === B.RES.MESSY) {
+        this.phase = 'ok';
+        this.subText = '看答案后打对了，算过关';
+        this.subCls = 'ok';
+      } else {
+        this.phase = 'fail';
+        this.subText = '应为 ' + this.word;
+        this.subCls = 'bad';
+      }
+      this.subLong = (this.word || '').length > 16;
+      if (this.submits >= this.budget) {
+        this.subText = this.subText + '，本场到此';
+      }
+    },
+
+    next() {
+      if (this.submits >= this.budget) { this.endSession(); return; }
+      const nxt = this.cur + 1;
+      if (nxt >= this.items.length) { this.endSession(); return; }
+      this.cur = nxt;
+      this.showWord();
+    },
+
+    /* ---------------- 结算 ---------------- */
+
+    endSession() {
+      const stat = this.settleAll(true);
+      this.phase = 'done';
+      this.btnText = '返回';
+      this.prog = '';
+      this.inputText = '';
+      this.inputEmpty = true;
+      this.inputLong = false;
+      this.mainText = '本场完成';
+      this.subText = '对 ' + stat.clean + '，抄写后对 ' + stat.messy + '，没记住 ' + stat.fail;
+      this.subCls = 'ok';
+    },
+
+    /**
+     * 落库：只结算「已判定结果」的词。
+     * 正在进行的词不结算（pin_left 不减、strikes 不变），下次重新出场。
+     */
+    settleAll(mark) {
+      const stat = { clean: 0, messy: 0, fail: 0 };
+      if (!this.results.length) {
+        if (mark) { try { S.flush(); } catch (e) { console.error('背词：flush 异常 ' + e); } }
+        return stat;
+      }
+      let clk;
+      try { clk = S.clock(); } catch (e) { return stat; }
+      const seq = S.seq() + 1;
+      const K = S.knob('pinK');
+      const GG = S.knob('gradGood');
+      const seen = {};
+      let newCount = 0;
+      for (let k = 0; k < this.results.length; k++) {
+        const r = this.results[k];
+        if (seen[r.i]) { continue; }
+        seen[r.i] = 1;
+        try {
+          const rec = S.get(r.i);
+          if (this.practice) {
+            B.settlePractice(rec, r.res, clk.hour, seq, K, GG);
+          } else if (r.revisit) {
+            B.settleRevisit(rec, r.res, clk.hour, seq, K);
+          } else {
+            B.settleWord(rec, r.res, clk.hour, seq, K, GG);
+          }
+          S.put(r.i, rec);
+        } catch (e) {
+          console.error('背词：结算异常 ' + e);
+        }
+        if (r.res === B.RES.CLEAN) { stat.clean++; }
+        else if (r.res === B.RES.MESSY) { stat.messy++; }
+        else { stat.fail++; }
+      }
+      for (let k = 0; k < this.items.length; k++) {
+        if (this.items[k].state === B.ST.NEW && seen[this.items[k].i]) { newCount++; }
+      }
+      try {
+        if (newCount && !this.practice) { S.addNew(newCount, clk.today, clk.now); }
+        if (!this.practice) { S.markEnd(this.submits, clk.now); }
+        if (mark) { S.flush(); }
+      } catch (e) {
+        console.error('背词：收尾异常 ' + e);
+      }
+      this.results = [];
+      return stat;
+    },
+
+    /* ---------------- 键盘 ---------------- */
+
+    inputAllowed() {
+      const p = this.phase;
+      return p === 'type' || p === 'copy' || p === 'retry' || p === 'hint';
+    },
+
+    onKey(ch) {
+      if (!this.inputAllowed() || this.inputText.length >= 40) { return; }
+      this.inputText = this.inputText + ch.toLowerCase();
+      this.inputEmpty = false;
+      this.inputLong = this.inputText.length > 20;
+    },
+
+    onSpace() {
+      if (!this.inputAllowed() || !this.inputText || this.inputText.slice(-1) === ' ') { return; }
+      this.inputText = this.inputText + ' ';
+      this.inputEmpty = false;
+    },
+
+    onDel() {
+      if (!this.inputAllowed() || !this.inputText) { return; }
+      this.inputText = this.inputText.slice(0, this.inputText.length - 1);
+      this.inputEmpty = this.inputText.length === 0;
+      this.inputLong = this.inputText.length > 20;
+    },
+
+    goBack() {
+      this.settleAll(true);
+      router.back();
+    }
+  };
+</script>

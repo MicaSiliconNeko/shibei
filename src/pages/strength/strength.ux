@@ -1,0 +1,94 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">背词设置</text>
+    <text class="title">强度</text>
+
+    <list class="list">
+      <list-item type="krow" class="row" for="{{item in rows}}">
+        <text class="klab">{{item.label}}</text>
+        <div class="ctrl">
+          <div class="mbtn" @click="step(item.key, -1)">
+            <text class="mtxt">-</text>
+          </div>
+          <text class="kval">{{item.v}}</text>
+          <div class="mbtn" @click="step(item.key, 1)">
+            <text class="mtxt">+</text>
+          </div>
+        </div>
+      </list-item>
+    </list>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: column; justify-content: center; align-items: flex-start; padding-left: 20px; padding-right: 16px; border-radius: 36px; background-color: #262626; }
+  .klab { font-size: 26px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .ctrl { width: 284px; height: 48px; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .mbtn { width: 48px; height: 48px; justify-content: center; align-items: center; border-radius: 24px; background-color: #1a1a1a; }
+  .mtxt { font-size: 28px; color: #ffffff; text-align: center; }
+  .kval { flex: 1; font-size: 28px; color: #0d6eff; text-align: center; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import * as S from '../../common/scripts/store.js';
+
+  const OPT = {
+    dailyNew: [4, 8, 12, 16, 24],
+    budget: [8, 10, 14, 18, 22],
+    maxWords: [3, 4, 5, 6, 7, 8, 9, 10],
+    gradGood: [1, 2, 3, 4, 5],
+    pinK: [2, 3, 4]
+  };
+  const LABEL = {
+    dailyNew: '每天词量',
+    budget: '每场长度',
+    maxWords: '每场单词数',
+    gradGood: '毕业所需次数',
+    pinK: '错词盯多紧 K'
+  };
+
+  export default {
+    data: { rows: [] },
+
+    onInit() {
+      S.init(() => {
+        try { this.rebuild(); } catch (e) { console.error('背词：强度页异常 ' + e); }
+      });
+    },
+
+    rebuild() {
+      const rows = [];
+      const keys = ['dailyNew', 'budget', 'maxWords', 'gradGood', 'pinK'];
+      for (let i = 0; i < keys.length; i++) {
+        rows.push({ key: keys[i], label: LABEL[keys[i]], v: S.knob(keys[i]) });
+      }
+      this.rows = rows;
+    },
+
+    step(key, dir) {
+      const list = OPT[key];
+      const cur = S.knob(key);
+      let idx = 0;
+      for (let i = 0; i < list.length; i++) { if (list[i] === cur) { idx = i; break; } }
+      idx += dir;
+      if (idx < 0) { idx = 0; }
+      if (idx >= list.length) { idx = list.length - 1; }
+      S.setKnob(key, list[idx]);
+      try { S.flush(); } catch (e) {}
+      this.rebuild();
+    },
+
+    goBack() {
+      try { S.flush(); } catch (e) {}
+      router.back();
+    }
+  };
+</script>

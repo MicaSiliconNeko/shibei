@@ -1,0 +1,91 @@
+<template>
+  <div class="page">
+    <image class="backbtn" src="/common/images/back.png" onclick="goBack" />
+    <text class="clock">{{head}}</text>
+    <text class="title">已放弃</text>
+
+    <list class="list" if="{{!empty}}">
+      <list-item type="drow" class="row" for="{{item in rows}}">
+        <div class="lft">
+          <text class="w">{{item.w}}</text>
+          <text class="zh">{{item.zh}}</text>
+        </div>
+        <div class="rbtn" @click="resume(item)">
+          <text class="rtxt">捞回</text>
+        </div>
+      </list-item>
+    </list>
+
+    <text class="empty" if="{{empty}}">没有被放弃的词</text>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; height: 100%; background-color: #000000; position: relative; }
+  .backbtn { position: absolute; left: 6px; top: 6px; width: 72px; height: 72px; }
+  .clock { position: absolute; left: 77px; top: 7px; width: 182px; font-size: 22px; font-weight: bold; color: rgba(255, 255, 255, 0.6); text-align: center; }
+  .title { position: absolute; left: 77px; top: 35px; width: 182px; font-size: 32px; color: #ffffff; text-align: center; }
+
+  .list { position: absolute; left: 6px; top: 92px; width: 324px; height: 378px; }
+  .row { width: 324px; height: 108px; margin-bottom: 8px; flex-direction: row; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px; border-radius: 36px; background-color: #262626; }
+  .lft { flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w { font-size: 32px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .zh { font-size: 28px; color: rgba(255, 255, 255, 0.55); lines: 1; text-overflow: ellipsis; margin-top: 2px; }
+  .rbtn { width: 90px; height: 48px; justify-content: center; align-items: center; border-radius: 24px; background-color: #0d6eff; }
+  .rtxt { font-size: 24px; color: #ffffff; text-align: center; }
+  .empty { position: absolute; left: 6px; top: 200px; width: 324px; font-size: 24px; color: rgba(255, 255, 255, 0.35); text-align: center; lines: 3; text-overflow: ellipsis; }
+</style>
+
+<script>
+  import router from '@system.router';
+  import { loadUnit, release } from '../../common/scripts/list.js';
+  import { UNITS } from '../../common/dict/index.js';
+  import * as S from '../../common/scripts/store.js';
+  import * as B from '../../common/scripts/brain.js';
+
+  export default {
+    data: { head: '', rows: [], empty: false, all: [] },
+
+    onInit() {
+      S.init(() => {
+        try { this.rebuild(); } catch (e) { console.error('背词：熔断页异常 ' + e); }
+      });
+    },
+
+    onDestroy() { try { release(); } catch (e) {} },
+
+    rebuild() {
+      const uid = S.unitId();
+      let unitIdx = 0;
+      for (let i = 0; i < UNITS.length; i++) {
+        if (UNITS[i].id === uid) { unitIdx = i; break; }
+      }
+      const base = S.UOFF[unitIdx] || 0;
+      loadUnit(uid, (words) => {
+        const all = [];
+        if (words) {
+          for (let k = 0; k < words.length; k++) {
+            if (S.stateOf(base + k) === B.ST.DROP) {
+              all.push({ w: words[k].w, zh: words[k].zh, gi: base + k });
+            }
+          }
+        }
+        this.all = all;
+        this.rows = all;
+        this.empty = all.length === 0;
+        this.head = all.length ? (all.length + ' 个') : '暂无';
+      });
+    },
+
+    resume(item) {
+      try {
+        const clk = S.clock();
+        S.restore(item.gi, clk.hour);
+        S.flush();
+      } catch (e) { console.error('背词：恢复失败 ' + e); }
+      this.rebuild();
+    },
+
+    goBack() { router.back(); }
+  };
+</script>
