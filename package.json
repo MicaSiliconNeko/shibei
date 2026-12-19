@@ -1,7 +1,7 @@
 {
-  "name": "beici-vela-app",
-  "version": "0.1.0",
-  "description": "小米手环 Vela 背词应用",
+  "name": "shibei-vela-app",
+  "version": "0.8.4",
+  "description": "拾背 · 小米手环 Vela 背词应用",
   "scripts": {
     "build": "aiot build",
     "release": "aiot release",
