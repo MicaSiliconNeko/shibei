@@ -1,6 +1,6 @@
 {
   "name": "shibei-vela-app",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "拾背 · 小米手环 Vela 背词应用",
   "scripts": {
     "build": "aiot build",

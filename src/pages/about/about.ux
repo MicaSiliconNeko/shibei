@@ -46,7 +46,7 @@
   export default {
     data: {
       nowTime: '',
-      ver: '0.8.4',
+      ver: '0.8.5',
       repo: 'github.com/MicaSiliconNeko/shibei',
       timer: null
     },
